@@ -1,0 +1,819 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mark’s Sales Hub — Team CRM</title>
+  <meta name="description" content="A lightweight CRM website for Mark Jackson and his 6-person sales team to manage leads, proposals, contacts, activities, and tasks."/>
+  <style>
+    /* --- Base / Theme --- */
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+         background:#0b1220;color:#e6edf6}
+    a{color:inherit;text-decoration:none}
+    button{cursor:pointer}
+    input,select,textarea,button{font:inherit}
+    :root{
+      --bg:#0b1220;--panel:#101a2d;--panel2:#0f1726;--text:#e6edf6;--muted:#9fb0c3;
+      --accent:#8eb5ff;--accent2:#62e7c0;--danger:#ff6b6b;--warn:#f5c84b;--ok:#87e37a;
+      --border:#1d2943;--shadow:rgba(4,10,24,.5)
+    }
+    .app{display:grid;grid-template-rows:72px 1fr;min-height:100%}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+      border-bottom:1px solid var(--border);background:linear-gradient(180deg,#0d1730 0,#0a1427 100%)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+      box-shadow:0 8px 18px var(--shadow), inset 0 0 24px rgba(255,255,255,.08)}
+    .brand h1{margin:0;font-size:18px;letter-spacing:.3px}
+    .brand small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+    .nav{display:flex;gap:6px;flex-wrap:wrap;background:#0c1426;padding:6px;border-radius:12px;border:1px solid var(--border)}
+    .tab-btn{padding:10px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted)}
+    .tab-btn.active{background:var(--panel);color:var(--text);border-color:var(--border);box-shadow:inset 0 0 0 1px rgba(142,181,255,.12)}
+    .content{padding:16px;display:grid;grid-template-columns:300px 1fr;gap:16px}
+    .sidebar,.main{background:var(--panel2);border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 28px var(--shadow)}
+    .sidebar{padding:16px}
+    .main{overflow:hidden}
+    .section-title{font-size:14px;text-transform:uppercase;color:var(--muted);letter-spacing:.8px;margin:4px 0 10px}
+    .field{display:grid;gap:6px;margin-bottom:10px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    label{font-size:12px;color:var(--muted)}
+    input,select,textarea{background:#0b1428;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px;outline:none}
+    textarea{min-height:90px}
+    .btn{background:linear-gradient(180deg,#213257 0,#182a4c 100%);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:10px}
+    .btn.primary{background:linear-gradient(180deg,#2b3f6e 0,#1a2c51 100%);border-color:#2a4275}
+    .btn.ghost{background:transparent}
+    .stack{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--border);background:#0f1a30}
+    .pill{background:#0b1428;border:1px solid var(--border);border-radius:999px;padding:8px 10px}
+    .table-wrap{overflow:auto;height:calc(100% - 56px)}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    thead{position:sticky;top:0;z-index:2}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border)}
+    th{text-align:left;background:#0e172b;color:#c7d3e4}
+    tr:hover td{background:#0c1527}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:12px}
+    .kpi{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px}
+    .kpi .label{font-size:12px;color:var(--muted)}
+    .kpi .value{font-size:22px;margin-top:6px;font-weight:700}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:12px}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px}
+    .card h3{margin:0 0 8px;font-size:14px;color:#c7d3e4;text-transform:uppercase;letter-spacing:.5px}
+    .list{display:grid;gap:8px}
+    .list .item{display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid var(--border);border-radius:12px;background:#0b1428}
+    .muted{color:var(--muted);font-size:13px}
+    .right{text-align:right}
+    .badge{padding:4px 8px;border-radius:999px;border:1px solid var(--border);font-size:12px}
+    .stage{font-weight:600}
+    .stage.Lead{background:rgba(142,181,255,.12)}
+    .stage.Qualified{background:rgba(98,231,192,.12)}
+    .stage.Proposal{background:rgba(245,200,75,.12)}
+    .stage.Negotiation{background:rgba(255,107,107,.12)}
+    .stage.Won{background:rgba(135,227,122,.12)}
+    .stage.Lost{background:rgba(255,107,107,.12)}
+    .footer{padding:10px 12px;border-top:1px solid var(--border);background:#0e172b;font-size:12px;color:var(--muted)}
+    .success-toast{position:fixed;right:16px;bottom:16px;background:#0b1428;border:1px solid var(--border);padding:10px 12px;border-radius:10px;box-shadow:0 8px 24px var(--shadow)}
+    .hero{display:flex;gap:12px;align-items:center}
+    .hero h2{margin:0}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Mark’s Sales Hub</h1>
+          <small>CRM for Mark Jackson & 6‑person team</small>
+        </div>
+      </div>
+      <div class="nav" role="tablist" aria-label="Main">
+        <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="tab-btn" data-tab="deals">Deals</button>
+        <button class="tab-btn" data-tab="contacts">Contacts</button>
+        <button class="tab-btn" data-tab="activities">Activities</button>
+        <button class="tab-btn" data-tab="tasks">Tasks</button>
+        <button class="tab-btn" data-tab="help">Help</button>
+        <button class="tab-btn" data-tab="settings">Settings</button>
+      </div>
+      <div class="stack">
+        <button class="btn" id="exportAllBtn">Export Data</button>
+        <label class="btn ghost" for="importAllInput">Import<input id="importAllInput" type="file" accept=".json,.csv" style="display:none"/></label>
+      </div>
+    </div>
+
+    <div class="content">
+      <aside class="sidebar">
+        <div class="section-title">Quick Add</div>
+        <div class="field">
+          <label>New Contact</label>
+          <input id="qa_contact_name" placeholder="Name (First Last)"/>
+          <input id="qa_contact_company" placeholder="Company"/>
+          <div class="row">
+            <input id="qa_contact_email" placeholder="Email"/>
+            <input id="qa_contact_phone" placeholder="Phone"/>
+          </div>
+          <div class="row">
+            <select id="qa_contact_owner"></select>
+            <button class="btn" id="qa_add_contact">Add Contact</button>
+          </div>
+        </div>
+        <div class="hr" style="height:1px;background:var(--border);margin:10px 0"></div>
+        <div class="field">
+          <label>New Deal</label>
+          <input id="qa_deal_name" placeholder="Deal name"/>
+          <div class="row">
+            <input id="qa_deal_company" placeholder="Company"/>
+            <input id="qa_deal_value" type="number" placeholder="Value ($)"/>
+          </div>
+          <div class="row">
+            <select id="qa_deal_stage">
+              <option>Lead</option><option>Qualified</option><option>Proposal</option><option>Negotiation</option><option>Won</option><option>Lost</option>
+            </select>
+            <select id="qa_deal_owner"></select>
+          </div>
+          <div class="row">
+            <input id="qa_deal_close" type="date"/>
+            <button class="btn" id="qa_add_deal">Add Deal</button>
+          </div>
+        </div>
+        <div class="hr" style="height:1px;background:var(--border);margin:10px 0"></div>
+        <div class="section-title">Filters</div>
+        <div class="field">
+          <label>Owner</label>
+          <select id="filter_owner">
+            <option value="">All</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Stage (Deals)</label>
+          <select id="filter_stage">
+            <option value="">All</option>
+            <option>Lead</option><option>Qualified</option><option>Proposal</option><option>Negotiation</option><option>Won</option><option>Lost</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Search</label>
+          <input id="filter_search" placeholder="Name, company, notes"/>
+        </div>
+        <div class="stack">
+          <button class="btn" id="apply_filters">Apply</button>
+          <button class="btn ghost" id="clear_filters">Clear</button>
+        </div>
+        <div class="hr" style="height:1px;background:var(--border);margin:10px 0"></div>
+        <div class="section-title">Data</div>
+        <div class="stack">
+          <button class="btn" id="backupBtn">Backup JSON</button>
+          <label class="btn ghost" for="restoreInput">Restore<input id="restoreInput" type="file" accept=".json" style="display:none"/></label>
+          <button class="btn ghost" id="resetBtn">Reset</button>
+        </div>
+        <p class="muted" style="margin-top:8px">Data is saved locally in this browser. Use Export/Import to share.</p>
+      </aside>
+
+      <main class="main">
+        <!-- DASHBOARD -->
+        <section id="tab_dashboard">
+          <div class="toolbar">
+            <div class="hero">
+              <h2>Dashboard</h2>
+              <span class="pill">Live pipeline snapshot</span>
+              <span class="pill">Last saved <span id="lastSaved"></span></span>
+            </div>
+            <div class="stack">
+              <button class="btn" id="addSampleData">Load Sample Data</button>
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="label">Total Pipeline</div><div class="value" id="kpi_pipeline">$0</div></div>
+            <div class="kpi"><div class="label">Expected Value</div><div class="value" id="kpi_expected">$0</div></div>
+            <div class="kpi"><div class="label">Deals Won (30d)</div><div class="value" id="kpi_won">0</div></div>
+            <div class="kpi"><div class="label">Activities Due Today</div><div class="value" id="kpi_due">0</div></div>
+          </div>
+          <div class="grid">
+            <div class="card"><h3>Deals by Stage</h3><div class="list" id="list_stage"></div></div>
+            <div class="card"><h3>Top Opportunities</h3><div class="list" id="list_top"></div></div>
+            <div class="card"><h3>Owner Performance (Open $)</h3><div class="list" id="list_owner"></div></div>
+            <div class="card"><h3>Upcoming Closings (14d)</h3><div class="list" id="list_closing"></div></div>
+          </div>
+          <div class="footer">Update stages in the Deals tab; dashboard updates automatically.</div>
+        </section>
+
+        <!-- DEALS -->
+        <section id="tab_deals" class="hidden">
+          <div class="toolbar">
+            <div class="stack">
+              <input id="deal_search" placeholder="Search deals..." class="pill"/>
+              <select id="deal_stage_filter" class="pill">
+                <option value="">All Stages</option>
+                <option>Lead</option><option>Qualified</option><option>Proposal</option><option>Negotiation</option><option>Won</option><option>Lost</option>
+              </select>
+              <select id="deal_owner_filter" class="pill"></select>
+            </div>
+            <div class="stack">
+              <button class="btn" id="exportDeals">Export CSV</button>
+              <label class="btn ghost" for="importDealsFile">Import<input id="importDealsFile" type="file" accept=".csv" style="display:none"/></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="deals_table">
+              <thead><tr>
+                <th>Deal</th><th>Company</th><th>Owner</th><th>Stage</th>
+                <th>Value ($)</th><th>Close Date</th><th>Probability</th><th class="right">Actions</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="footer">Stages → probability: Lead 10%, Qualified 30%, Proposal 60%, Negotiation 80%, Won 100%, Lost 0%.</div>
+        </section>
+
+        <!-- CONTACTS -->
+        <section id="tab_contacts" class="hidden">
+          <div class="toolbar">
+            <div class="stack">
+              <input id="contact_search" placeholder="Search contacts..." class="pill"/>
+              <select id="contact_owner_filter" class="pill"></select>
+            </div>
+            <div class="stack">
+              <button class="btn" id="exportContacts">Export CSV</button>
+              <label class="btn ghost" for="importContactsFile">Import<input id="importContactsFile" type="file" accept=".csv" style="display:none"/></label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="contacts_table">
+              <thead><tr>
+                <th>Name</th><th>Company</th><th>Email</th><th>Phone</th><th>Owner</th><th class="right">Actions</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="footer">Use Quick Add to capture new contacts; duplicates are allowed but flagged.</div>
+        </section>
+
+        <!-- ACTIVITIES -->
+        <section id="tab_activities" class="hidden">
+          <div class="toolbar">
+            <div class="stack">
+              <select id="activity_type_filter" class="pill"><option value="">All</option><option>Call</option><option>Email</option><option>Meeting</option><option>Follow-up</option></select>
+              <select id="activity_owner_filter" class="pill"></select>
+              <input id="activity_search" placeholder="Search activities..." class="pill"/>
+            </div>
+            <div class="stack">
+              <button class="btn" id="add_activity_btn">Add Activity</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="activities_table">
+              <thead><tr>
+                <th>Type</th><th>Subject</th><th>Related</th><th>Owner</th><th>Due</th><th>Status</th><th class="right">Actions</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="footer">Activities are client touchpoints. Mark done when complete.</div>
+        </section>
+
+        <!-- TASKS -->
+        <section id="tab_tasks" class="hidden">
+          <div class="toolbar">
+            <div class="stack">
+              <select id="task_owner_filter" class="pill"></select>
+              <select id="task_status_filter" class="pill"><option value="">All</option><option>Open</option><option>Done</option></select>
+              <input id="task_search" placeholder="Search tasks..." class="pill"/>
+            </div>
+            <div class="stack">
+              <button class="btn" id="add_task_btn">Add Task</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="tasks_table">
+              <thead><tr>
+                <th>Task</th><th>Owner</th><th>Due</th><th>Status</th><th class="right">Actions</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="footer">Tasks are internal to-dos. Use Activities for sales touchpoints.</div>
+        </section>
+
+        <!-- HELP -->
+        <section id="tab_help" class="hidden">
+          <div class="toolbar"><div class="hero"><h2>Help & Tips</h2><span class="pill">Quick guide</span></div></div>
+          <div style="padding:12px;display:grid;gap:12px">
+            <div class="card">
+              <h3>Workflow</h3>
+              <div class="list">
+                <div class="item"><span><b>1.</b> Add contacts & deals in the left sidebar.</span><span class="muted">30 seconds</span></div>
+                <div class="item"><span><b>2.</b> Update deal stages as you advance (Lead → Won).</span><span class="muted">Keeps forecast accurate</span></div>
+                <div class="item"><span><b>3.</b> Log Activities (calls/emails/meetings) daily.</span><span class="muted">Stay on top of follow-ups</span></div>
+                <div class="item"><span><b>4.</b> Use Tasks for internal to‑dos.</span><span class="muted">Don’t lose commitments</span></div>
+                <div class="item"><span><b>5.</b> Export CSV/JSON for reporting or sharing.</span><span class="muted">Weekly review</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Import/Export Formats</h3>
+              <div class="list">
+                <div class="item"><span><b>Deals CSV:</b> name, company, owner, stage, value, closeDate</span><span class="muted">UTF‑8, quoted</span></div>
+                <div class="item"><span><b>Contacts CSV:</b> name, company, email, phone, owner</span><span class="muted">UTF‑8, quoted</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section id="tab_settings" class="hidden">
+          <div class="toolbar"><div class="hero"><h2>Settings</h2><span class="pill">Team & Company</span></div></div>
+          <div style="padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="card">
+              <h3>Team</h3>
+              <div id="team_list" class="list"></div>
+              <div class="row" style="margin-top:8px">
+                <input id="new_owner_name" placeholder="Add team member name"/>
+                <button class="btn" id="add_owner_btn">Add</button>
+              </div>
+              <p class="muted">Preloaded: Patrick Klukie, David Andres, Richard Gauthier, Todd Yeo (Compressor), Heidi Traverse (Coordinator), Mark Jackson (Sales Manager)</p>
+            </div>
+            <div class="card">
+              <h3>Company</h3>
+              <div class="field"><label>Company Name</label><input id="company_name" value="Dynamic Machine Corp"/></div>
+              <div class="field"><label>Currency Symbol</label><input id="currency_symbol" value="$" maxlength="3"/></div>
+              <div class="field"><label>Export File Prefix</label><input id="export_prefix" value="DMC_SalesHub"/></div>
+              <div class="field"><label>Auto-save</label><select id="auto_save"><option>On</option><option>Off</option></select></div>
+              <div class="field"><label>Clear All Data</label><button class="btn danger" id="clear_all">Erase Everything</button></div>
+            </div>
+          </div>
+          <div class="footer">Settings are saved locally per device.</div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="success-toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    // Utilities
+    const $ = (sel,root=document)=>root.querySelector(sel);
+    const $$ = (sel,root=document)=>Array.from(root.querySelectorAll(sel));
+    const fmt = (n,sym="$")=> sym + (Number(n||0).toLocaleString());
+    const nowIso = ()=> new Date().toISOString();
+    const todayStr = ()=> new Date().toISOString().slice(0,10);
+    const uid = ()=> Math.random().toString(36).slice(2,9);
+    const STAGES = ["Lead","Qualified","Proposal","Negotiation","Won","Lost"];
+    const PROB = { Lead:.1, Qualified:.3, Proposal:.6, Negotiation:.8, Won:1, Lost:0 };
+
+    // Store
+    const store = {
+      key: "marks_sales_hub_v1",
+      data: {
+        meta:{company:"Dynamic Machine Corp",currency:"$",prefix:"DMC_SalesHub",autoSave:"On",lastSaved:nowIso()},
+        team:[
+          {id:uid(),name:"Patrick Klukie"},
+          {id:uid(),name:"David Andres"},
+          {id:uid(),name:"Richard Gauthier"},
+          {id:uid(),name:"Todd Yeo (Compressor Division)"},
+          {id:uid(),name:"Heidi Traverse (Sales Coordinator)"},
+          {id:uid(),name:"Mark Jackson (Sales Manager)"}
+        ],
+        contacts:[],deals:[],activities:[],tasks:[]
+      },
+      load(){
+        const raw = localStorage.getItem(this.key);
+        if(raw){ try{ const parsed = JSON.parse(raw); this.data = Object.assign({}, this.data, parsed); }catch{} }
+      },
+      save(){
+        this.data.meta.lastSaved = nowIso();
+        localStorage.setItem(this.key, JSON.stringify(this.data)); updateLastSaved();
+      },
+      reset(){
+        localStorage.removeItem(this.key);
+        this.data = { meta:{company:"Dynamic Machine Corp",currency:"$",prefix:"DMC_SalesHub",autoSave:"On",lastSaved:nowIso()},
+          team:[
+            {id:uid(),name:"Patrick Klukie"},
+            {id:uid(),name:"David Andres"},
+            {id:uid(),name:"Richard Gauthier"},
+            {id:uid(),name:"Todd Yeo (Compressor Division)"},
+            {id:uid(),name:"Heidi Traverse (Sales Coordinator)"},
+            {id:uid(),name:"Mark Jackson (Sales Manager)"}
+          ],
+          contacts:[],deals:[],activities:[],tasks:[]
+        };
+      }
+    };
+
+    function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.remove("hidden"); setTimeout(()=>t.classList.add("hidden"), 2000); }
+    function updateLastSaved(){ const d=new Date(store.data.meta.lastSaved); $("#lastSaved").textContent = d.toLocaleString(); }
+    function ownerNameById(id){ return store.data.team.find(t=>t.id===id)?.name || ""; }
+
+    function ensureOwnerOptions(){
+      const owners = store.data.team;
+      ["#qa_contact_owner","#qa_deal_owner","#filter_owner","#deal_owner_filter","#contact_owner_filter","#activity_owner_filter","#task_owner_filter"].map(sel=>$(sel)).forEach(sel=>{
+        if(!sel) return; const val=sel.value; sel.innerHTML="";
+        if(["filter_owner","deal_owner_filter","contact_owner_filter","activity_owner_filter","task_owner_filter"].includes(sel.id)){
+          const opt=document.createElement("option"); opt.value=""; opt.textContent="All Owners"; sel.appendChild(opt);
+        }
+        owners.forEach(o=>{ const opt=document.createElement("option"); opt.value=o.id; opt.textContent=o.name; sel.appendChild(opt); });
+        if(val) sel.value=val;
+      });
+    }
+
+    function showTab(id){
+      $$(".tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.tab===id));
+      ["dashboard","deals","contacts","activities","tasks","help","settings"].forEach(t=>{
+        const sec=$("#tab_"+t); if(sec) sec.classList.toggle("hidden", t!==id);
+      });
+    }
+    $$(".tab-btn").forEach(btn=> btn.addEventListener("click", ()=> showTab(btn.dataset.tab)));
+
+    // Filters
+    $("#apply_filters").onclick = ()=> renderAll();
+    $("#clear_filters").onclick = ()=>{ $("#filter_owner").value=""; $("#filter_stage").value=""; $("#filter_search").value=""; renderAll(); };
+
+    // Quick Add
+    $("#qa_add_contact").onclick = ()=>{
+      const c = { id:uid(), name:$("#qa_contact_name").value.trim(), company:$("#qa_contact_company").value.trim(),
+        email:$("#qa_contact_email").value.trim(), phone:$("#qa_contact_phone").value.trim(),
+        ownerId:$("#qa_contact_owner").value || (store.data.team[0]?.id||""), createdAt:nowIso(), updatedAt:nowIso() };
+      if(!c.name){ toast("Contact needs a name."); return; }
+      store.data.contacts.push(c); if(store.data.meta.autoSave==="On") store.save();
+      $("#qa_contact_name").value=""; $("#qa_contact_company").value=""; $("#qa_contact_email").value=""; $("#qa_contact_phone").value="";
+      renderContacts(); toast("Contact added.");
+    };
+    $("#qa_add_deal").onclick = ()=>{
+      const d = { id:uid(), name:$("#qa_deal_name").value.trim(), company:$("#qa_deal_company").value.trim(),
+        stage:$("#qa_deal_stage").value, value:Number($("#qa_deal_value").value||0), closeDate:$("#qa_deal_close").value||"",
+        ownerId:$("#qa_deal_owner").value || (store.data.team[0]?.id||""), createdAt:nowIso(), updatedAt:nowIso() };
+      if(!d.name){ toast("Deal needs a name."); return; }
+      store.data.deals.push(d); if(store.data.meta.autoSave==="On") store.save();
+      $("#qa_deal_name").value=""; $("#qa_deal_company").value=""; $("#qa_deal_value").value=""; $("#qa_deal_close").value="";
+      renderDeals(); renderDashboard(); toast("Deal added.");
+    };
+
+    // Deals
+    function renderDeals(){
+      const tbody = $("#deals_table tbody");
+      const stageF=$("#deal_stage_filter").value;
+      const ownerF=$("#deal_owner_filter").value;
+      const q=$("#deal_search").value.toLowerCase().trim();
+      $("#deal_owner_filter").innerHTML = '<option value="">All Owners</option>'+store.data.team.map(o=>`<option value="${o.id}">${o.name}</option>`).join("");
+
+      const rows = store.data.deals
+        .filter(d=>!stageF || d.stage===stageF)
+        .filter(d=>!ownerF || d.ownerId===ownerF)
+        .filter(d=>!q || (d.name+(d.company||"")).toLowerCase().includes(q))
+        .map(d=>{
+          const prob = Math.round((PROB[d.stage]||0)*100)+"%";
+          return `<tr>
+            <td><input data-id="${d.id}" data-field="name" value="${d.name||""}" /></td>
+            <td><input data-id="${d.id}" data-field="company" value="${d.company||""}" /></td>
+            <td><select data-id="${d.id}" data-field="ownerId">${store.data.team.map(o=>`<option value="${o.id}" ${o.id===d.ownerId?"selected":""}>${o.name}</option>`).join("")}</select></td>
+            <td><select data-id="${d.id}" data-field="stage">${STAGES.map(s=>`<option ${s===d.stage?"selected":""}>${s}</option>`).join("")}</select></td>
+            <td><input data-id="${d.id}" data-field="value" type="number" value="${d.value||0}" /></td>
+            <td><input data-id="${d.id}" data-field="closeDate" type="date" value="${d.closeDate||""}" /></td>
+            <td><span class="badge stage ${d.stage}">${prob}</span></td>
+            <td class="right">
+              <button class="btn ghost" data-action="dup" data-id="${d.id}">Duplicate</button>
+              <button class="btn ghost" data-action="del" data-id="${d.id}">Delete</button>
+            </td>
+          </tr>`;
+        }).join("");
+
+      tbody.innerHTML = rows || `<tr><td colspan="8"><span class="muted">No deals yet.</span></td></tr>`;
+
+      tbody.querySelectorAll("input,select").forEach(el=>{
+        el.addEventListener("change",(e)=>{
+          const id=e.target.dataset.id; const field=e.target.dataset.field;
+          const deal=store.data.deals.find(x=>x.id===id); if(!deal) return;
+          let val=e.target.value; if(field==="value") val=Number(val||0);
+          deal[field]=val; deal.updatedAt=nowIso();
+          if(store.data.meta.autoSave==="On") store.save();
+          renderDashboard();
+        });
+      });
+      tbody.querySelectorAll("[data-action]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          const id=btn.dataset.id; const action=btn.dataset.action;
+          const idx=store.data.deals.findIndex(x=>x.id===id); if(idx<0) return;
+          if(action==="del"){ store.data.deals.splice(idx,1); toast("Deal deleted."); }
+          if(action==="dup"){ const copy={...store.data.deals[idx]}; copy.id=uid(); copy.name=(copy.name||"")+" (copy)"; copy.createdAt=nowIso(); copy.updatedAt=nowIso(); store.data.deals.push(copy); toast("Deal duplicated."); }
+          if(store.data.meta.autoSave==="On") store.save(); renderDeals(); renderDashboard();
+        });
+      });
+
+      $("#exportDeals").onclick = ()=> exportCSV("deals");
+      $("#importDealsFile").onchange = (ev)=> importCSV("deals", ev.target.files[0]);
+    }
+    $("#deal_search,#deal_stage_filter,#deal_owner_filter").addEventListener("input", renderDeals);
+
+    // Contacts
+    function renderContacts(){
+      const tbody=$("#contacts_table tbody");
+      $("#contact_owner_filter").innerHTML = '<option value="">All Owners</option>'+store.data.team.map(o=>`<option value="${o.id}">${o.name}</option>`).join("");
+      const q=$("#contact_search").value.toLowerCase().trim();
+      const ownerF=$("#contact_owner_filter").value;
+
+      const rows = store.data.contacts
+        .filter(c=>!ownerF || c.ownerId===ownerF)
+        .filter(c=>!q || (c.name+c.company+(c.email||"")+(c.phone||"")).toLowerCase().includes(q))
+        .map(c=>`<tr>
+          <td><input data-id="${c.id}" data-field="name" value="${c.name||""}"/></td>
+          <td><input data-id="${c.id}" data-field="company" value="${c.company||""}"/></td>
+          <td><input data-id="${c.id}" data-field="email" value="${c.email||""}"/></td>
+          <td><input data-id="${c.id}" data-field="phone" value="${c.phone||""}"/></td>
+          <td><select data-id="${c.id}" data-field="ownerId">${store.data.team.map(o=>`<option value="${o.id}" ${o.id===c.ownerId?"selected":""}>${o.name}</option>`).join("")}</select></td>
+          <td class="right"><button class="btn ghost" data-action="del" data-id="${c.id}">Delete</button></td>
+        </tr>`).join("");
+
+      tbody.innerHTML = rows || `<tr><td colspan="6"><span class="muted">No contacts yet.</span></td></tr>`;
+
+      tbody.querySelectorAll("input,select").forEach(el=>{
+        el.addEventListener("change",(e)=>{
+          const id=e.target.dataset.id; const field=e.target.dataset.field;
+          const c=store.data.contacts.find(x=>x.id===id); if(!c) return;
+          c[field]=e.target.value; c.updatedAt=nowIso();
+          if(store.data.meta.autoSave==="On") store.save();
+        });
+      });
+      tbody.querySelectorAll("[data-action=del]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          const id=btn.dataset.id; const idx=store.data.contacts.findIndex(x=>x.id===id);
+          if(idx>=0) store.data.contacts.splice(idx,1);
+          if(store.data.meta.autoSave==="On") store.save();
+          renderContacts();
+        });
+      });
+
+      $("#exportContacts").onclick = ()=> exportCSV("contacts");
+      $("#importContactsFile").onchange = (ev)=> importCSV("contacts", ev.target.files[0]);
+    }
+    $("#contact_search,#contact_owner_filter").addEventListener("input", renderContacts);
+
+    // Activities
+    function renderActivities(){
+      const tbody=$("#activities_table tbody");
+      const typeF=$("#activity_type_filter").value;
+      const ownerF=$("#activity_owner_filter").value;
+      const q=$("#activity_search").value.toLowerCase().trim();
+      $("#activity_owner_filter").innerHTML = '<option value="">All Owners</option>'+store.data.team.map(o=>`<option value="${o.id}">${o.name}</option>`).join("");
+
+      const rows = store.data.activities
+        .filter(a=>!typeF || a.type===typeF)
+        .filter(a=>!ownerF || a.ownerId===ownerF)
+        .filter(a=>!q || (a.subject+(a.related||"")).toLowerCase().includes(q))
+        .map(a=>`<tr>
+          <td><select data-id="${a.id}" data-field="type">${["Call","Email","Meeting","Follow-up"].map(t=>`<option ${t===a.type?"selected":""}>${t}</option>`).join("")}</select></td>
+          <td><input data-id="${a.id}" data-field="subject" value="${a.subject||""}"/></td>
+          <td><input data-id="${a.id}" data-field="related" value="${a.related||""}" placeholder="Deal or Contact"/></td>
+          <td><select data-id="${a.id}" data-field="ownerId">${store.data.team.map(o=>`<option value="${o.id}" ${o.id===a.ownerId?"selected":""}>${o.name}</option>`).join("")}</select></td>
+          <td><input data-id="${a.id}" data-field="due" type="date" value="${a.due||""}"/></td>
+          <td><select data-id="${a.id}" data-field="status">${["Open","Done"].map(s=>`<option ${s===a.status?"selected":""}>${s}</option>`).join("")}</select></td>
+          <td class="right"><button class="btn ghost" data-action="del" data-id="${a.id}">Delete</button></td>
+        </tr>`).join("");
+
+      tbody.innerHTML = rows || `<tr><td colspan="7"><span class="muted">No activities yet.</span></td></tr>`;
+
+      tbody.querySelectorAll("input,select").forEach(el=>{
+        el.addEventListener("change",(e)=>{
+          const id=e.target.dataset.id; const field=e.target.dataset.field;
+          const a=store.data.activities.find(x=>x.id===id); if(!a) return;
+          a[field]=e.target.value; a.updatedAt=nowIso();
+          if(store.data.meta.autoSave==="On") store.save();
+          renderDashboard();
+        });
+      });
+      tbody.querySelectorAll("[data-action=del]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          const id=btn.dataset.id; const idx=store.data.activities.findIndex(x=>x.id===id);
+          if(idx>=0) store.data.activities.splice(idx,1);
+          if(store.data.meta.autoSave==="On") store.save();
+          renderActivities(); renderDashboard();
+        });
+      });
+
+      $("#add_activity_btn").onclick = ()=>{
+        store.data.activities.push({ id:uid(), type:"Call", subject:"New activity", related:"", ownerId:store.data.team[0]?.id||"", due:todayStr(), status:"Open", createdAt:nowIso(), updatedAt:nowIso() });
+        if(store.data.meta.autoSave==="On") store.save();
+        renderActivities(); renderDashboard();
+      };
+    }
+
+    // Tasks
+    function renderTasks(){
+      const tbody=$("#tasks_table tbody");
+      const ownerF=$("#task_owner_filter").value;
+      const statusF=$("#task_status_filter").value;
+      const q=$("#task_search").value.toLowerCase().trim();
+      $("#task_owner_filter").innerHTML = '<option value="">All Owners</option>'+store.data.team.map(o=>`<option value="${o.id}">${o.name}</option>`).join("");
+
+      const rows = store.data.tasks
+        .filter(t=>!ownerF || t.ownerId===ownerF)
+        .filter(t=>!statusF || t.status===statusF)
+        .filter(t=>!q || (t.title||"").toLowerCase().includes(q))
+        .map(t=>`<tr>
+          <td><input data-id="${t.id}" data-field="title" value="${t.title||""}"/></td>
+          <td><select data-id="${t.id}" data-field="ownerId">${store.data.team.map(o=>`<option value="${o.id}" ${o.id===t.ownerId?"selected":""}>${o.name}</option>`).join("")}</select></td>
+          <td><input data-id="${t.id}" data-field="due" type="date" value="${t.due||""}"/></td>
+          <td><select data-id="${t.id}" data-field="status">${["Open","Done"].map(s=>`<option ${s===t.status?"selected":""}>${s}</option>`).join("")}</select></td>
+          <td class="right"><button class="btn ghost" data-action="del" data-id="${t.id}">Delete</button></td>
+        </tr>`).join("");
+
+      tbody.innerHTML = rows || `<tr><td colspan="5"><span class="muted">No tasks yet.</span></td></tr>`;
+
+      tbody.querySelectorAll("input,select").forEach(el=>{
+        el.addEventListener("change",(e)=>{
+          const id=e.target.dataset.id; const field=e.target.dataset.field;
+          const t=store.data.tasks.find(x=>x.id===id); if(!t) return;
+          t[field]=e.target.value; t.updatedAt=nowIso();
+          if(store.data.meta.autoSave==="On") store.save();
+          renderDashboard();
+        });
+      });
+      tbody.querySelectorAll("[data-action=del]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          const id=btn.dataset.id; const idx=store.data.tasks.findIndex(x=>x.id===id);
+          if(idx>=0) store.data.tasks.splice(idx,1);
+          if(store.data.meta.autoSave==="On") store.save();
+          renderTasks(); renderDashboard();
+        });
+      });
+
+      $("#add_task_btn").onclick = ()=>{
+        store.data.tasks.push({ id:uid(), title:"New task", ownerId:store.data.team[0]?.id||"", due:todayStr(), status:"Open", createdAt:nowIso(), updatedAt:nowIso() });
+        if(store.data.meta.autoSave==="On") store.save();
+        renderTasks(); renderDashboard();
+      };
+    }
+
+    // Dashboard
+    function renderDashboard(){
+      const sym=store.data.meta.currency||"$";
+      const openDeals = store.data.deals.filter(d=>!["Won","Lost"].includes(d.stage));
+      const won30 = store.data.deals.filter(d=> d.stage==="Won" && (Date.now() - new Date(d.updatedAt||d.createdAt).getTime()) < 30*24*3600*1000 );
+      const pipeline = openDeals.reduce((s,d)=> s+(d.value||0), 0);
+      const expected = openDeals.reduce((s,d)=> s+(d.value||0)*(PROB[d.stage]||0), 0);
+      $("#kpi_pipeline").textContent = fmt(pipeline, sym);
+      $("#kpi_expected").textContent = fmt(Math.round(expected), sym);
+      $("#kpi_won").textContent = won30.length;
+      const dueToday = store.data.activities.filter(a=> a.status==="Open" && a.due===todayStr()).length;
+      $("#kpi_due").textContent = dueToday;
+
+      const stageMap = STAGES.reduce((acc,s)=>(acc[s]=[],acc),{});
+      store.data.deals.forEach(d=> stageMap[d.stage].push(d));
+      $("#list_stage").innerHTML = STAGES.map(s=>{
+        const total=(stageMap[s]||[]).reduce((sum,d)=> sum+(d.value||0), 0);
+        return `<div class="item"><div><b>${s}</b> <span class="muted">(${(stageMap[s]||[]).length})</span></div><div class="right">${fmt(total,sym)}</div></div>`;
+      }).join("");
+
+      const top = openDeals.map(d=>({deal:d, expected:(d.value||0)*(PROB[d.stage]||0)})).sort((a,b)=>b.expected-a.expected).slice(0,6);
+      $("#list_top").innerHTML = top.map(t=>`<div class="item"><div><b>${t.deal.name}</b> <span class="muted">— ${ownerNameById(t.deal.ownerId)}</span></div><div class="right">${fmt(Math.round(t.expected), sym)}</div></div>`).join("")
+        || `<div class="item"><span class="muted">No open deals.</span></div>`;
+
+      const ownerTotals={};
+      openDeals.forEach(d=> ownerTotals[d.ownerId]=(ownerTotals[d.ownerId]||0)+(d.value||0));
+      const ownersSorted = Object.entries(ownerTotals).sort((a,b)=>b[1]-a[1]);
+      $("#list_owner").innerHTML = (ownersSorted.length? ownersSorted : store.data.team.map(t=>[t.id,0]))
+        .map(([id,val])=>`<div class="item"><div>${ownerNameById(id)}</div><div class="right">${fmt(val,sym)}</div></div>`).join("");
+
+      const soon = openDeals.filter(d=> d.closeDate).filter(d=>{
+        const diff=(new Date(d.closeDate).getTime()-Date.now())/(24*3600*1000);
+        return diff>=0 && diff<=14;
+      }).sort((a,b)=> new Date(a.closeDate)-new Date(b.closeDate));
+      $("#list_closing").innerHTML = soon.map(d=>`<div class="item"><div><b>${d.name}</b> <span class="muted">— ${ownerNameById(d.ownerId)}</span></div><div class="right">${d.closeDate} • ${fmt(d.value,sym)}</div></div>`).join("")
+        || `<div class="item"><span class="muted">No closings in next 14 days.</span></div>`;
+    }
+
+    // Settings
+    function renderSettings(){
+      $("#company_name").value = store.data.meta.company||"Dynamic Machine Corp";
+      $("#currency_symbol").value = store.data.meta.currency||"$";
+      $("#export_prefix").value = store.data.meta.prefix||"DMC_SalesHub";
+      $("#auto_save").value = store.data.meta.autoSave||"On";
+      const list = $("#team_list");
+      list.innerHTML = store.data.team.map(o=>`
+        <div class="list item">
+          <input data-id="${o.id}" data-field="name" value="${o.name}"/>
+          <span class="spacer"></span>
+          <button class="btn ghost danger" data-action="rm" data-id="${o.id}">Remove</button>
+        </div>
+      `).join("");
+      list.querySelectorAll("input").forEach(inp=> inp.addEventListener("change",(e)=>{
+        const id=e.target.dataset.id; const owner=store.data.team.find(x=>x.id===id); if(!owner) return;
+        owner.name=e.target.value; if(store.data.meta.autoSave==="On") store.save(); ensureOwnerOptions(); renderAll();
+      }));
+      list.querySelectorAll("[data-action=rm]").forEach(btn=> btn.addEventListener("click",()=>{
+        const id=btn.dataset.id; store.data.team = store.data.team.filter(x=>x.id!==id);
+        if(store.data.meta.autoSave==="On") store.save(); ensureOwnerOptions(); renderSettings(); renderAll();
+      }));
+
+      $("#add_owner_btn").onclick = ()=>{
+        const name=$("#new_owner_name").value.trim(); if(!name) return;
+        store.data.team.push({id:uid(),name}); $("#new_owner_name").value="";
+        if(store.data.meta.autoSave==="On") store.save(); ensureOwnerOptions(); renderSettings(); renderAll();
+      };
+      $("#clear_all").onclick = ()=>{
+        if(confirm("Erase all data and reset app?")){ store.reset(); store.save(); ensureOwnerOptions(); renderAll(); renderSettings(); toast("All data cleared."); }
+      };
+    }
+
+    // Import/Export
+    $("#backupBtn").onclick = ()=> downloadJSON((store.data.meta.prefix||"DMC_SalesHub")+"_backup.json", store.data);
+    $("#restoreInput").onchange = (ev)=>{
+      const file=ev.target.files[0]; if(!file) return;
+      const reader=new FileReader(); reader.onload=()=>{
+        try{ const data=JSON.parse(reader.result); store.data=data; store.save(); ensureOwnerOptions(); renderAll(); renderSettings(); toast("Backup restored."); }
+        catch{ alert("Invalid JSON file."); }
+      }; reader.readAsText(file);
+    };
+    $("#resetBtn").onclick = ()=>{ if(confirm("Reset app to empty state?")){ store.reset(); store.save(); ensureOwnerOptions(); renderAll(); renderSettings(); } };
+    $("#exportAllBtn").onclick = ()=> downloadJSON((store.data.meta.prefix||"DMC_SalesHub")+"_all.json", store.data);
+    $("#importAllInput").onchange = (ev)=>{
+      const f=ev.target.files[0]; if(!f) return;
+      if(f.name.endsWith(".json")){
+        const reader=new FileReader(); reader.onload=()=>{ try{ const data=JSON.parse(reader.result); store.data=data; store.save(); ensureOwnerOptions(); renderAll(); renderSettings(); toast("Imported data."); } catch{ alert("Invalid JSON."); } }; reader.readAsText(f);
+      } else if (f.name.endsWith(".csv")) { importCSV("deals", f); }
+    };
+
+    function downloadJSON(filename, obj){
+      const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a"); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+    }
+    function exportCSV(kind){
+      const rows=[];
+      if(kind==="deals"){
+        rows.push(["name","company","owner","stage","value","closeDate"]);
+        store.data.deals.forEach(d=> rows.push([d.name,d.company,ownerNameById(d.ownerId),d.stage,String(d.value||0),d.closeDate||""]));
+      } else if (kind==="contacts"){
+        rows.push(["name","company","email","phone","owner"]);
+        store.data.contacts.forEach(c=> rows.push([c.name,c.company||"",c.email||"",c.phone||"",ownerNameById(c.ownerId)]));
+      }
+      const csv = rows.map(r=> r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+      const blob=new Blob([csv],{type:"text/csv"});
+      const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=(store.data.meta.prefix||"DMC_SalesHub")+"_"+kind+".csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),500);
+    }
+    function importCSV(kind, file){
+      if(!file) return;
+      const reader=new FileReader();
+      reader.onload=()=>{
+        const lines = reader.result.split(/\\r?\\n/).filter(Boolean);
+        const headers = lines[0].split(",").map(h=> h.replace(/^"|"$/g,"").trim().toLowerCase());
+        for(let i=1;i<lines.length;i++){
+          const cols = lines[i].match(/("([^"]|"")*"|[^,]+)/g) || [];
+          const vals = cols.map(c=> c.replace(/^"|"$/g,"").replace(/""/g,'"'));
+          if(kind==="deals"){
+            const obj={ id:uid(), name:"", company:"", ownerId:"", stage:"Lead", value:0, closeDate:"", createdAt:nowIso(), updatedAt:nowIso() };
+            headers.forEach((h,idx)=>{
+              const v=vals[idx]||"";
+              if(h==="name") obj.name=v;
+              if(h==="company") obj.company=v;
+              if(h==="owner") obj.ownerId = store.data.team.find(t=>t.name===v)?.id || store.data.team[0]?.id || "";
+              if(h==="stage") obj.stage = STAGES.includes(v)? v : "Lead";
+              if(h==="value") obj.value = Number(v||0);
+              if(h==="closedate") obj.closeDate = v;
+            });
+            if(obj.name) store.data.deals.push(obj);
+          } else if (kind==="contacts"){
+            const c={ id:uid(), name:"", company:"", email:"", phone:"", ownerId:"", createdAt:nowIso(), updatedAt:nowIso() };
+            headers.forEach((h,idx)=>{
+              const v=vals[idx]||"";
+              if(h==="name") c.name=v;
+              if(h==="company") c.company=v;
+              if(h==="email") c.email=v;
+              if(h==="phone") c.phone=v;
+              if(h==="owner") c.ownerId = store.data.team.find(t=>t.name===v)?.id || store.data.team[0]?.id || "";
+            });
+            if(c.name) store.data.contacts.push(c);
+          }
+        }
+        if(store.data.meta.autoSave==="On") store.save(); renderAll(); toast("CSV imported.");
+      };
+      reader.readAsText(file);
+    }
+
+    // Sample data
+    $("#addSampleData").onclick = ()=>{
+      if(!confirm("Load sample data? This adds records to your current data.")) return;
+      const [A,B,C,D,E,F] = store.data.team.map(t=>t.id);
+      store.data.contacts.push(
+        {id:uid(), name:"Pat Thompson", company:"Prairie Mining Ltd.", email:"pat@prairiemining.ca", phone:"204-555-1040", ownerId:A, createdAt:nowIso(), updatedAt:nowIso()},
+        {id:uid(), name:"Gina Hu", company:"River City Foods", email:"gina@rivercityfoods.ca", phone:"204-555-2071", ownerId:B, createdAt:nowIso(), updatedAt:nowIso()},
+        {id:uid(), name:"Manny Ortega", company:"Polar Compressors Inc.", email:"manny@polarcomp.ca", phone:"204-555-8890", ownerId:D, createdAt:nowIso(), updatedAt:nowIso()}
+      );
+      store.data.deals.push(
+        {id:uid(), name:"Hydraulic Cylinder Refit", company:"Prairie Mining Ltd.", stage:"Qualified", value:24000, closeDate:todayStr(), ownerId:A, createdAt:nowIso(), updatedAt:nowIso()},
+        {id:uid(), name:"Compressor Service Contract", company:"Polar Compressors Inc.", stage:"Proposal", value:38000, closeDate:"", ownerId:D, createdAt:nowIso(), updatedAt:nowIso()},
+        {id:uid(), name:"Maintenance Package 2025", company:"River City Foods", stage:"Negotiation", value:15000, closeDate:"", ownerId:B, createdAt:nowIso(), updatedAt:nowIso()},
+        {id:uid(), name:"CNC Retrofit", company:"NorthSteel Fabrication", stage:"Lead", value:52000, closeDate:"", ownerId:C, createdAt:nowIso(), updatedAt:nowIso()}
+      );
+      store.data.activities.push(
+        {id:uid(), type:"Call", subject:"Intro call with Prairie Mining", related:"Hydraulic Cylinder Refit", ownerId:A, due:todayStr(), status:"Open", createdAt:nowIso(), updatedAt:nowIso()},
+        {id:uid(), type:"Email", subject:"Send proposal to Polar", related:"Compressor Service Contract", ownerId:D, due:todayStr(), status:"Open", createdAt:nowIso(), updatedAt:nowIso()}
+      );
+      store.data.tasks.push({id:uid(), title:"Update brochure PDF", ownerId:E||A, due:todayStr(), status:"Open", createdAt:nowIso(), updatedAt:nowIso()});
+      if(store.data.meta.autoSave==="On") store.save(); renderAll(); toast("Sample data added.");
+    };
+
+    function renderAll(){ ensureOwnerOptions(); renderDeals(); renderContacts(); renderActivities(); renderTasks(); renderDashboard(); }
+    store.load(); ensureOwnerOptions(); renderAll(); renderSettings(); updateLastSaved(); showTab("dashboard");
+  </script>
+</body>
+</html>
